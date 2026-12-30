@@ -21,7 +21,6 @@ import Logger from './Logger';
 
 // Defines a URI array, which is used to receive the URI returned by PhotoViewPicker for selecting images.
 let uris: Array<string> = [];
-let img: PixelMap;
 
 /**
  * photoPickerGetUri.
@@ -52,18 +51,23 @@ export async function photoPickerGetUri(maxNum:number = 1): Promise<Array<string
 
 // 定义获取图片pixelmap的函数
 export async function getPixelMap(uri:string): Promise<PixelMap> {
+  // 通过uri打开图片文件，获取文件fd
+  const file: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY);
   try {
-    // 通过uri打开图片文件，获取文件fd
-    let file = fs.openSync(uri, fs.OpenMode.READ_ONLY);
-    const imageSourceApi = image.createImageSource(file.fd);
-
-    img = await imageSourceApi.createPixelMap()
-    img = await copyPixelMap(img)
-  } catch(e) {
-    Logger.error('PhotoViewPicker.getPixelMap failed with err: ' + JSON.stringify(e));
+    const imageSourceApi: image.ImageSource = image.createImageSource(file.fd);
+    try {
+      const decoded: PixelMap = await imageSourceApi.createPixelMap();
+      try {
+        return await copyPixelMap(decoded);
+      } finally {
+        await decoded.release();
+      }
+    } finally {
+      await imageSourceApi.release();
+    }
+  } finally {
+    await fs.close(file);
   }
-
-  return img;
 }
 
 
