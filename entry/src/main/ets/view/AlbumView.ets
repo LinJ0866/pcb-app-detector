@@ -111,7 +111,12 @@ export struct AlbumView {
                 .objectFit(ImageFit.Cover)
                 .onClick(async() => {
                   console.info('asdasd', JSON.stringify(item))
-                  this.preImage = await getPixelMap(fileUri.getUriFromPath(item.resource_uri));
+                  try {
+                    this.preImage = await getPixelMap(fileUri.getUriFromPath(item.resource_uri));
+                  } catch (err) {
+                    console.error('AlbumView.getPixelMap failed: ' + JSON.stringify(err));
+                    return;
+                  }
                   this.imageScale = 0
                   this.image_w = this.preImage.getImageInfoSync().size.width
                   this.image_h = this.preImage.getImageInfoSync().size.height
